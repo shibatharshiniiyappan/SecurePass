@@ -1,0 +1,6 @@
+{
+  "name": "SecurePass",
+  "description": "Smart Password Strength & Security Analyzer with local zxcvbn analysis, Web Crypto generation, and privacy-preserving k-anonymity breach checking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
