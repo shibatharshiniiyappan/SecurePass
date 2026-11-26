@@ -74,6 +74,7 @@ SecurePass/
 
 ```bash
 cd backend
+cp .env.example .env             # Windows PowerShell: Copy-Item .env.example .env
 python3 -m venv .venv
 source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -90,11 +91,12 @@ curl http://127.0.0.1:5000/api/health
 In a second terminal:
 ```bash
 cd frontend
+cp .env.example .env             # Windows PowerShell: Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
-Vite automatically proxies `/api/*` requests to `http://127.0.0.1:5000` during local development (configurable via `VITE_DEV_API_PROXY`).
+Open `http://localhost:5173` in your browser. The frontend calls `VITE_API_BASE_URL=http://127.0.0.1:5000` using Flask-CORS (`CORS_ORIGINS=http://localhost:5173`).
 
 ### 3. Run Frontend Logic Unit Tests
 
@@ -107,35 +109,23 @@ npx --yes tsx --test frontend/src/utils/*.test.ts
 ## Environment Variables
 
 ### Backend (`backend/.env`)
-| Variable | Description | Example |
+| Variable | Description | Local Default |
 | :--- | :--- | :--- |
-| `PORT` | Port Flask/Gunicorn listens on | `5000` |
-| `FLASK_DEBUG` | Enable Flask debug mode (`false` in production) | `false` |
-| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `https://securepass-frontend.onrender.com` |
+| `HOST` | Interface Flask binds to | `127.0.0.1` |
+| `PORT` | Port Flask listens on | `5000` |
+| `FLASK_DEBUG` | Enable Flask debug mode (`false` in production) | `true` |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173` |
 | `HIBP_TIMEOUT_SECONDS` | Timeout for upstream HIBP API requests | `8` |
 
 ### Frontend (`frontend/.env`)
-| Variable | Description | Example |
+| Variable | Description | Local Default |
 | :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | Deployed Flask backend base URL (leave blank locally to use Vite proxy) | `https://securepass-api.onrender.com` |
+| `VITE_API_BASE_URL` | Base URL for Flask API requests | `http://127.0.0.1:5000` |
 
 ---
 
-## Deploying to Render
+## Future Production Deployment (Optional)
 
-### Service 1: Flask Backend (Render **Web Service**)
-- **Root Directory**: `backend`
-- **Environment**: `Python 3`
-- **Build Command**: `pip install -r requirements.txt`
-- **Start Command**: `gunicorn app:app`
-- **Environment Variables**:
-  - `CORS_ORIGINS`: `https://<your-frontend-service>.onrender.com`
-  - `FLASK_DEBUG`: `false`
-  - `HIBP_TIMEOUT_SECONDS`: `8`
-
-### Service 2: React Frontend (Render **Static Site**)
-- **Root Directory**: `frontend`
-- **Build Command**: `npm install && npm run build`
-- **Publish Directory**: `dist`
-- **Environment Variables**:
-  - `VITE_API_BASE_URL`: `https://<your-backend-service>.onrender.com`
+When deploying later, override the local environment variables with your hosted URLs and set `FLASK_DEBUG=false`:
+- **Backend**: `pip install -r requirements.txt`, start with `gunicorn app:app`, and set `CORS_ORIGINS=<your-frontend-origin>` and `FLASK_DEBUG=false`.
+- **Frontend**: `npm install && npm run build` (output: `frontend/dist`), and set `VITE_API_BASE_URL=<your-backend-url>`.
