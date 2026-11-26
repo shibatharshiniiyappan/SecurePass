@@ -1,147 +1,141 @@
 # SecurePass — Smart Password Strength & Security Analyzer
 
-SecurePass is a privacy-first cybersecurity web application built as part of the **Thiranex Cybersecurity Internship**. It evaluates password strength locally in the browser, flags structural weaknesses, recommends targeted improvements, generates cryptographically secure passwords, verifies known breach exposure using the Have I Been Pwned (HIBP) k-anonymity protocol, and exports sanitized security assessment reports.
-
----
-
-## Project Objectives
-
-- Evaluate user-entered passwords using realistic crack-resistance estimation (`zxcvbn`) rather than naive length or symbol rules alone.
-- Identify specific security weaknesses (common passwords, repeated characters, keyboard walks, predictable sequences, dictionary dominance).
-- Generate actionable, context-aware recommendations tailored to the evaluated password.
-- Generate high-entropy credentials using cryptographically secure randomness (Web Crypto CSPRNG).
-- Check known breach exposure without ever transmitting the password or its full cryptographic hash.
-- Provide downloadable security assessment reports that exclude all secret material.
-
----
-
-## Technology Stack
-
-### Frontend
-- **React 19** + **Vite** + **Tailwind CSS**
-- **Lucide React** icons
-- **zxcvbn** for local password strength estimation
-- **Web Crypto API** (`crypto.getRandomValues` and `crypto.subtle.digest('SHA-1', ...)`)
-
-### Backend
-- **Python 3 / Flask** REST API (`backend/app.py` and `backend/services/breach_checker.py`) for local VS Code deployment
-- **Node.js / Express** (`server.ts`) integrated with Vite middleware for single-port full-stack preview and hosting
-
----
-
-## Key Features
-
-1. **Password Strength Analyzer**: Real-time 0–100 strength score, 5-tier classification (*Very Weak* to *Very Strong*), offline crack-time estimate, show/hide toggle, clear button, and explicit estimate disclaimer.
-2. **Smart Security Checklist**: Evaluates 9 security criteria and explains why each failed check matters.
-3. **Intelligent Recommendations**: Dynamically adjusts remediation advice strictly based on detected issues.
-4. **Secure Password Generator**: Adjustable length (8–64), character class toggles, bias-free Web Crypto CSPRNG, clipboard copy, and one-click inspection in the analyzer without automatic persistence.
-5. **Known Data Breach Checker**: Computes SHA-1 locally, sends only the 5-character hex prefix to `/api/breach-range/<prefix>`, requests HIBP `Add-Padding: true`, and compares the remaining 35-character suffix locally in the browser.
-6. **Downloadable Security Assessment Report**: Exports sanitized `.txt` and `.json` reports containing assessment metadata, checklist status, weaknesses, recommendations, and breach status—never the password or hash.
-7. **Essential Password Safety Practices**: Curated guidance on passphrases, password managers, MFA, and credential hygiene.
-
----
-
-## Architecture
-
-```
-Browser (React + zxcvbn + Web Crypto)
-  ├── Local Strength Analysis & Checklist (100% client-side)
-  ├── Local CSPRNG Password Generation (100% client-side)
-  ├── Local SHA-1 Digest -> Prefix (5 chars) + Suffix (35 chars, kept local)
-  └── GET /api/breach-range/<5-char-prefix>
-         │
-         ▼
-Backend Proxy (Flask backend/app.py OR Express server.ts)
-  ├── Strict 5-hex-char validation (/^[0-9A-F]{5}$/)
-  ├── Zero logging or persistence
-  └── GET https://api.pwnedpasswords.com/range/<prefix> (Add-Padding: true)
-```
+SecurePass is a privacy-first cybersecurity web application built with **React + Vite + Three.js** on the frontend and **Python + Flask** on the backend. It evaluates password strength locally in the browser, flags structural weaknesses, generates cryptographically random credentials, checks known breach exposure using the Have I Been Pwned (HIBP) k-anonymity protocol, and exports sanitized security assessment reports.
 
 ---
 
 ## Project Structure
 
 ```
-securepass/
+SecurePass/
+├── frontend/
+│   ├── public/
+│   │   └── assets/aistudio/          # Static visual fallback asset
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── hero3d/               # Three.js / React Three Fiber 3D Hero scene
+│   │   │   ├── Header.tsx
+│   │   │   ├── HeroSection.tsx
+│   │   │   ├── PasswordAnalyzer.tsx
+│   │   │   ├── StrengthMeter.tsx
+│   │   │   ├── SecurityChecklist.tsx
+│   │   │   ├── Recommendations.tsx
+│   │   │   ├── PasswordGenerator.tsx
+│   │   │   ├── BreachChecker.tsx
+│   │   │   ├── SecurityReport.tsx
+│   │   │   └── SecurityTips.tsx
+│   │   ├── utils/                    # Local zxcvbn analysis, Web Crypto, report builder + tests
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   └── .env.example
+│
 ├── backend/
-│   ├── app.py                     # Flask REST API (/api/health, /api/breach-range/<prefix>)
-│   ├── requirements.txt           # Flask, flask-cors, requests
-│   └── services/
-│       └── breach_checker.py      # HIBP k-anonymity range service
-├── src/
-│   ├── components/                # Modular UI components (Header, Hero, Analyzer, etc.)
-│   ├── utils/                     # Pure decoupled analysis, Web Crypto, and report logic + unit tests
-│   ├── App.tsx                    # Main application state & k-anonymity orchestration
-│   └── index.css                  # Minimal Luxury Forest/Emerald/Gold/Cream design tokens
-├── server.ts                      # Express + Vite integrated full-stack server
-├── package.json
+│   ├── services/
+│   │   ├── __init__.py
+│   │   └── breach_checker.py         # HIBP k-anonymity 5-char prefix range service
+│   ├── app.py                        # Flask REST API (/api/health, /api/breach-range/<prefix>)
+│   ├── config.py                     # Environment-based Flask & CORS config
+│   ├── requirements.txt              # Flask, flask-cors, requests, gunicorn, python-dotenv
+│   └── .env.example
+│
+├── .env.example
+├── .gitignore
+├── package.json                      # Workspace convenience scripts
 └── README.md
 ```
 
 ---
 
-## Running the Application in VS Code
+## Technology Stack
 
-### Option A: Single-Command Full-Stack Mode (Node + Express + Vite)
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Lucide React, Motion, Three.js, React Three Fiber (`@react-three/fiber`), `@react-three/drei`, `zxcvbn`, Web Crypto API
+- **Backend**: Python 3.11+, Flask, Flask-CORS, Requests, Gunicorn
 
-```bash
-npm install
-npm run dev
-```
+---
 
-Open `http://localhost:3000` in your browser.
+## Security & Privacy Architecture
 
-### Option B: Separate Python Flask Backend + React Frontend (Internship Architecture)
+- **Zero Storage & Zero Logging**: Passwords live strictly in React component memory and are never persisted or logged.
+- **Local Strength Evaluation**: `zxcvbn` runs 100% client-side in the browser; raw passwords are never sent to Flask.
+- **k-Anonymity Breach Verification**: The browser computes the SHA-1 hash locally via `crypto.subtle.digest`, sends **only the first 5 hex characters** to `GET /api/breach-range/<prefix>`, and matches the remaining 35-character suffix locally.
+- **CSPRNG Generation**: Generated passwords use `crypto.getRandomValues` with rejection sampling (never `Math.random()`).
+- **Sanitized Reports**: Exported `.txt` and `.json` assessment reports never include the evaluated password or its SHA-1 hash.
 
-1. **Terminal 1 — Start the Python Flask Backend (`http://127.0.0.1:5000`)**:
+---
+
+## Running Locally
+
+### 1. Start the Python Flask Backend (`http://127.0.0.1:5000`)
 
 ```bash
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate   # On Windows PowerShell: .venv\Scripts\Activate.ps1
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python app.py
 ```
 
-2. **Terminal 2 — Start the React Vite Frontend (`http://localhost:5173`)**:
-
+Verify the Flask health check:
 ```bash
-VITE_API_BASE_URL=http://127.0.0.1:5000 npx vite --port=5173
+curl http://127.0.0.1:5000/api/health
 ```
 
-*(On Windows PowerShell: `$env:VITE_API_BASE_URL="http://127.0.0.1:5000"; npx vite --port=5173`)*
+### 2. Start the React + Vite Frontend (`http://localhost:5173`)
 
----
-
-## Testing Instructions
-
-Run the automated pure-logic unit tests (covering short passwords, lowercase-only, predictable sequences, repeated characters, passphrases, CSPRNG generation, SHA-1 k-anonymity splitting/matching, and report sanitization):
-
+In a second terminal:
 ```bash
-npx --yes tsx --test src/utils/*.test.ts
+cd frontend
+npm install
+npm run dev
 ```
 
-For manual demonstration in the UI, use only dummy values (never real personal passwords), such as:
-- `pass12` (Very Weak / short)
-- `onlylowercase` (lowercase only)
-- `abcd1234qwerty` (predictable sequence & keyboard walk)
-- `aaaaaaaaaaaa` (repeated characters)
-- `password123` (known breached test string via HIBP)
-- `velvet-cypress-lantern-94!` (strong multi-word passphrase)
+Vite automatically proxies `/api/*` requests to `http://127.0.0.1:5000` during local development (configurable via `VITE_DEV_API_PROXY`).
+
+### 3. Run Frontend Logic Unit Tests
+
+```bash
+npx --yes tsx --test frontend/src/utils/*.test.ts
+```
 
 ---
 
-## Security & Privacy Considerations
+## Environment Variables
 
-- **Zero Storage & Zero Logging**: Passwords live strictly in React component state and are cleared on demand. Neither the frontend nor the backend logs or persists passwords.
-- **k-Anonymity**: Only the first 5 characters of a SHA-1 digest leave the browser; suffix comparison runs locally.
-- **Honest Availability**: If the HIBP range service cannot be reached, SecurePass reports an honest *Breach Service Unavailable* state rather than inventing safe or compromised results.
-- **Sanitized Reports**: Exported `.txt` and `.json` files never include the evaluated password or its SHA-1 hash.
+### Backend (`backend/.env`)
+| Variable | Description | Example |
+| :--- | :--- | :--- |
+| `PORT` | Port Flask/Gunicorn listens on | `5000` |
+| `FLASK_DEBUG` | Enable Flask debug mode (`false` in production) | `false` |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins | `https://securepass-frontend.onrender.com` |
+| `HIBP_TIMEOUT_SECONDS` | Timeout for upstream HIBP API requests | `8` |
+
+### Frontend (`frontend/.env`)
+| Variable | Description | Example |
+| :--- | :--- | :--- |
+| `VITE_API_BASE_URL` | Deployed Flask backend base URL (leave blank locally to use Vite proxy) | `https://securepass-api.onrender.com` |
 
 ---
 
-## Future Improvements
+## Deploying to Render
 
-- Passphrase Diceware wordlist generator alongside random character generation.
-- Exportable PDF assessment summary via client-side print stylesheet.
-- Enterprise password policy customization presets (NIST SP 800-63B alignment).
+### Service 1: Flask Backend (Render **Web Service**)
+- **Root Directory**: `backend`
+- **Environment**: `Python 3`
+- **Build Command**: `pip install -r requirements.txt`
+- **Start Command**: `gunicorn app:app`
+- **Environment Variables**:
+  - `CORS_ORIGINS`: `https://<your-frontend-service>.onrender.com`
+  - `FLASK_DEBUG`: `false`
+  - `HIBP_TIMEOUT_SECONDS`: `8`
+
+### Service 2: React Frontend (Render **Static Site**)
+- **Root Directory**: `frontend`
+- **Build Command**: `npm install && npm run build`
+- **Publish Directory**: `dist`
+- **Environment Variables**:
+  - `VITE_API_BASE_URL`: `https://<your-backend-service>.onrender.com`

@@ -12,17 +12,20 @@ import requests
 
 HIBP_RANGE_URL = "https://api.pwnedpasswords.com/range/{prefix}"
 PREFIX_PATTERN = re.compile(r"^[0-9A-F]{5}$")
-REQUEST_TIMEOUT_SECONDS = 8
 
 
 def is_valid_hash_prefix(prefix: str) -> bool:
-    """Validate that the supplied prefix is exactly 5 uppercase hex chars."""
+    """Validate that the supplied prefix is exactly 5 hexadecimal characters."""
     if not isinstance(prefix, str):
         return False
     return bool(PREFIX_PATTERN.match(prefix.strip().upper()))
 
 
-def fetch_hibp_hash_range(prefix: str) -> Tuple[int, dict]:
+def fetch_hibp_hash_range(
+    prefix: str,
+    timeout_seconds: float = 8.0,
+    user_agent: str = "SecurePass-Security-Analyzer/1.0",
+) -> Tuple[int, dict]:
     """
     Query the HIBP Pwned Passwords Range API for a 5-character SHA-1 prefix.
 
@@ -39,12 +42,12 @@ def fetch_hibp_hash_range(prefix: str) -> Tuple[int, dict]:
 
     url = HIBP_RANGE_URL.format(prefix=normalized)
     headers = {
-        "User-Agent": "SecurePass-Security-Analyzer/1.0",
+        "User-Agent": user_agent,
         "Add-Padding": "true",
     }
 
     try:
-        response = requests.get(url, headers=headers, timeout=REQUEST_TIMEOUT_SECONDS)
+        response = requests.get(url, headers=headers, timeout=timeout_seconds)
     except requests.RequestException:
         return 503, {
             "error": "Unable to reach the Have I Been Pwned range API right now. Please try again later.",
